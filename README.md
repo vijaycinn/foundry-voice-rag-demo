@@ -136,22 +136,21 @@ Open [http://localhost:5173](http://localhost:5173).
 
 ---
 
-## Live Demo Walkthrough (Suggested Prompts)
+## Live Demo Script (UI Actions to Try)
 
-Use these prompts in either **Text Chat** or **Live Voice** mode to showcase RAG grounding, live tool actions, and real-time voice barge-in:
+The default home screen of the web application includes this exact **5-step interactive demo script** with one-click buttons so presenters and customers can follow along directly in the UI (click **Clear** in the top bar at any time to return to the home script view):
 
-1. **Hybrid RAG + Verifiable Citations:**
-   > *"What are our IT Service Desk P1 and P2 response and resolution Service-Level Agreement targets, and how does VPN onboarding work?"*
-   - Watch `search_knowledge_base` execute in the **Tools** tab and inspect verbatim excerpts in the **Citations** tab.
-2. **Policy Lookup (RAG):**
-   > *"What approvals are required for a $40,000 software purchase versus a $120,000 project?"*
-3. **Live Line-of-Business Tool Read:**
-   > *"Check the live status of service tickets SR-1042 and SR-1045."*
-4. **Live Action Tool Write (Voice or Text):**
-   > *"Create a P2 high-priority ticket for Alex Rivera in Public Works for a GIS mobile sync outage."*
-   - Switch to the **Live Data** tab to watch the newly created ticket (`SR-1046`) appear immediately with calculated SLA targets.
-5. **Combined Tool + RAG Synthesis:**
-   > *"Estimate the monthly Azure cost for a production deployment with 150 daily users and summarize our keyless security requirements."*
+| Step | UI Action | Prompt / Interaction to Try | What to Point Out to the Customer |
+| --- | --- | --- | --- |
+| **01 — Hybrid RAG + Citations** | Click **Run Step** on Step `01` (or click the `RAG: P1 & P2 SLA Targets` chip) | *"What are our IT Service Desk P1 and P2 response and resolution Service-Level Agreement targets, and how does VPN onboarding work?"* | Watch `search_knowledge_base` execute in the **Tools** tab, click any `[1]` citation pill under the reply, and inspect verbatim Azure AI Search passages and relevance scores in the **Citations** tab. |
+| **02 — Live Tool Read** | Click **Run Step** on Step `02` (or `Tool: Live Ticket Lookup`) | *"Check the live status of service tickets SR-1042 and SR-1045."* | Switch to the **Tools** tab to inspect structured JSON arguments, millisecond latency, and the live ticket payload returned by `lookup_service_ticket`. |
+| **03 — Live Tool Action (Write)** | Click **Run Step** on Step `03` (or `Tool: Create Ticket + SLA`) | *"Create a P2 high-priority ticket for Alex Rivera in Public Works for a GIS mobile sync outage."* | Switch to the **Live Data** tab and watch newly created ticket `SR-1046` appear immediately with automatically computed P2 SLA targets (1 hour response / 8 business hours resolution). |
+| **04 — Bidirectional Voice Live + Barge-In** | Click **Start Voice** (or the green **Start Live Voice** button) and speak into your microphone | Say: *"What approvals are required for a forty thousand dollar software purchase?"* — then try interrupting the assistant mid-sentence, or ask *"Check status of ticket SR-1046."* | Highlights 24 kHz PCM16 streaming, Azure deep noise suppression, server Voice Activity Detection (VAD), instant barge-in, and real-time voice-triggered RAG & tool calls. Try switching between **Ava HD**, **Andrew HD**, and **Alloy** in the top-bar Voice selector, or typing a message while Voice Live is active to hear a spoken reply. |
+| **05 — Interactive Architecture Schematic** | Click **Open Tab** on Step `05` (or the **Architecture Schematic** tab in the header) | Step through **Guided Views (`01`–`04`)**, click **Play Story**, toggle **Live** trace motion, and click **Enlarge Full Screen** (press `Esc` to close). | Lets you talk around every component—Browser AudioWorklets, Container App middle tier, Microsoft Foundry (`gpt-5` + Voice Live `gpt-realtime-2.1-datazone`), Azure AI Search hybrid index, and keyless Microsoft Entra ID Managed Identity Role-Based Access Control—without leaving the demo site. |
+
+**Bonus Combined Prompt (RAG + Cost Estimator Tool):**
+> *"Estimate the monthly Azure cost for a production deployment with 150 daily users and summarize our keyless security requirements."*
+- Triggers both `estimate_azure_deployment` and `search_knowledge_base` in the same turn and synthesizes an itemized monthly cost breakdown alongside governance requirements.
 
 ---
 

@@ -499,6 +499,110 @@ export function App() {
                     </div>
                   </div>
                 </div>
+
+                <div className="script-box">
+                  <div className="script-head">
+                    <span className="script-title">Live Demo Script — 5 Actions to Try</span>
+                    <span className="ev-sub">Click any step to run it live (use Clear anytime to return here)</span>
+                  </div>
+                  <ol className="script-list">
+                    <li className="script-item">
+                      <span className="script-num">01</span>
+                      <div className="script-body">
+                        <div className="script-step-title">
+                          Hybrid RAG &amp; Verifiable Citations <span className="chip-tag">RAG</span>
+                        </div>
+                        <div className="script-step-desc">
+                          Ask about IT Service Desk P1/P2 SLAs &amp; VPN onboarding. Point out the <strong>Citations</strong> tab showing exact Azure AI Search passages and relevance scores.
+                        </div>
+                      </div>
+                      <button
+                        className="btn-ghost"
+                        disabled={sending}
+                        onClick={() =>
+                          sendMessage(
+                            "What are our IT Service Desk P1 and P2 response and resolution SLA targets, and how does VPN onboarding work?"
+                          )
+                        }
+                      >
+                        Run Step
+                      </button>
+                    </li>
+                    <li className="script-item">
+                      <span className="script-num">02</span>
+                      <div className="script-body">
+                        <div className="script-step-title">
+                          Live Service Ticket Lookup <span className="chip-tag">Tool Read</span>
+                        </div>
+                        <div className="script-step-desc">
+                          Query live status of <code>SR-1042</code> and <code>SR-1045</code>. Open the <strong>Tools</strong> tab to show arguments, execution latency, and raw JSON.
+                        </div>
+                      </div>
+                      <button
+                        className="btn-ghost"
+                        disabled={sending}
+                        onClick={() =>
+                          sendMessage("Check the live status of service tickets SR-1042 and SR-1045.")
+                        }
+                      >
+                        Run Step
+                      </button>
+                    </li>
+                    <li className="script-item">
+                      <span className="script-num">03</span>
+                      <div className="script-body">
+                        <div className="script-step-title">
+                          Create a Ticket &amp; Mutate Live State <span className="chip-tag">Action</span>
+                        </div>
+                        <div className="script-step-desc">
+                          Create a P2 ticket for Alex Rivera in Public Works, then click the <strong>Live Data</strong> tab to watch <code>SR-1046</code> appear with auto-calculated SLA targets.
+                        </div>
+                      </div>
+                      <button
+                        className="btn-ghost"
+                        disabled={sending}
+                        onClick={() =>
+                          sendMessage(
+                            "Create a P2 high-priority ticket for Alex Rivera in Public Works for a GIS mobile sync outage."
+                          )
+                        }
+                      >
+                        Run Step
+                      </button>
+                    </li>
+                    <li className="script-item">
+                      <span className="script-num">04</span>
+                      <div className="script-body">
+                        <div className="script-step-title">
+                          Bidirectional Voice Live &amp; Barge-In <span className="chip-tag">Voice</span>
+                        </div>
+                        <div className="script-step-desc">
+                          Start Live Voice and ask: <em>&ldquo;What approvals are needed for a $40,000 software purchase?&rdquo;</em> Interrupt mid-sentence to show barge-in, or switch HD voices in the top bar.
+                        </div>
+                      </div>
+                      <button className="btn-ghost" onClick={toggleVoice}>
+                        {voiceState === "idle" ? "Start Voice" : "Stop Voice"}
+                      </button>
+                    </li>
+                    <li className="script-item">
+                      <span className="script-num">05</span>
+                      <div className="script-body">
+                        <div className="script-step-title">
+                          Walk Through the Wired Architecture <span className="chip-tag">Schematic</span>
+                        </div>
+                        <div className="script-step-desc">
+                          Open <strong>Architecture Schematic</strong>, step through Guided Views 01–04 (or <strong>Play Story</strong>), and click <strong>Enlarge Full Screen</strong> to talk around the keyless Entra ID design.
+                        </div>
+                      </div>
+                      <button
+                        className="btn-ghost"
+                        onClick={() => setMainTab("architecture")}
+                      >
+                        Open Tab
+                      </button>
+                    </li>
+                  </ol>
+                </div>
               </div>
             ) : (
               <>
