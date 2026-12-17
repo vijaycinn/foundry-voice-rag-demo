@@ -14,6 +14,7 @@ Loosely architected from the [Azure-Samples VoiceRAG pattern](https://github.com
 | **Unified Text Chat** | Full text conversation powered by `gpt-5` in the same Microsoft Foundry project, sharing the exact same RAG search index and tool registry. Users can also type messages into an active Voice Live session and hear spoken replies. |
 | **Hybrid Vector + Semantic RAG** | Queries Azure AI Search using `text-embedding-3-small` (1,536-dimensional vectors) combined with keyword and semantic reranking. Clickable citations link directly to verbatim source passages in the Evidence Inspector. |
 | **Live Action & Utility Tools** | Both voice and text turns invoke four server-side tools with live argument, latency, and JSON inspection: `search_knowledge_base`, `lookup_service_ticket`, `create_service_ticket` (updates live ticket state immediately), and `estimate_azure_deployment`. |
+| **Interactive Architecture Schematic** | Dedicated **Architecture Schematic** tab embedding a validated interactive Archify schematic (`docs/foundry-voice-rag.architecture.json` → `/architecture-schematic.html`) with Guided Views (`01`–`04`), Play Story, Live Trace animation, zoom/pan, and a full-screen presentation enlargement modal for customer walkthroughs. |
 | **Zero-Secret Keyless Security** | All Azure authentication runs server-side via `DefaultAzureCredential` (Azure CLI locally; System-Assigned Managed Identity in Azure Container Apps). No API keys or bearer tokens ever reach the browser. |
 
 ---

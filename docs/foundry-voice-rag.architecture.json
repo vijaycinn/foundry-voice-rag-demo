@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Microsoft Foundry Voice & RAG Architecture",
+    "output": "architecture-schematic.html",
+    "quality_profile": "showcase",
+    "animation": "trace",
+    "views": [
+      {
+        "id": "voice-path",
+        "label": "Real-Time Voice Live",
+        "focus": ["browser", "aca", "foundry", "voicelive"],
+        "note": "24 kHz PCM16 audio streams over WebSockets with server VAD, HD Neural Voice, and instant barge-in."
+      },
+      {
+        "id": "text-rag",
+        "label": "Text Chat & Hybrid RAG",
+        "focus": ["browser", "aca", "foundry", "gpt5", "search"],
+        "note": "GPT-5 text chat and 1,536-dim embeddings query Azure AI Search for verifiable verbatim citations."
+      },
+      {
+        "id": "tool-loop",
+        "label": "Live Tool Execution",
+        "focus": ["aca", "tools", "search", "voicelive", "gpt5"],
+        "note": "Both voice and text turns execute server-side RAG search, ticket CRUD, and Azure cost sizing."
+      },
+      {
+        "id": "zero-trust",
+        "label": "Keyless Entra ID RBAC",
+        "focus": ["entra", "aca", "foundry", "search", "acr"],
+        "note": "Zero secrets in the browser; Managed Identity authenticates to Foundry, AI Search, and ACR."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "frontend",
+      "brand": "react",
+      "label": "Browser Client",
+      "sublabel": "React · PCM16 AudioWorklets",
+      "tag": "No Keys",
+      "pos": [40, 290],
+      "size": [190, 72]
+    },
+    {
+      "id": "entra",
+      "type": "security",
+      "label": "Microsoft Entra ID",
+      "sublabel": "System Managed Identity",
+      "tag": "Keyless RBAC",
+      "pos": [350, 70],
+      "size": [200, 72]
+    },
+    {
+      "id": "aca",
+      "type": "backend",
+      "brand": "fastapi",
+      "label": "Container App",
+      "sublabel": "ca-foundry-voice-demo :8000",
+      "pos": [350, 290],
+      "size": [200, 72]
+    },
+    {
+      "id": "acr",
+      "type": "cloud",
+      "label": "Container Registry",
+      "sublabel": "acr5odl65tt · eastus2",
+      "pos": [350, 500],
+      "size": [200, 68]
+    },
+    {
+      "id": "foundry",
+      "type": "cloud",
+      "label": "Microsoft Foundry",
+      "sublabel": "ghcp-harness-poc · westus",
+      "tag": "US Data Zone",
+      "pos": [680, 290],
+      "size": [210, 72]
+    },
+    {
+      "id": "gpt5",
+      "type": "backend",
+      "label": "GPT-5 & Embeddings",
+      "sublabel": "gpt-5 · text-embedding-3-small",
+      "pos": [1010, 140],
+      "size": [220, 72]
+    },
+    {
+      "id": "voicelive",
+      "type": "messagebus",
+      "label": "Voice Live API",
+      "sublabel": "gpt-realtime-2.1 · Ava HD",
+      "pos": [1010, 290],
+      "size": [220, 72]
+    },
+    {
+      "id": "tools",
+      "type": "backend",
+      "label": "Server Action Tools",
+      "sublabel": "Tickets · Cost Sizing",
+      "pos": [680, 500],
+      "size": [210, 68]
+    },
+    {
+      "id": "search",
+      "type": "database",
+      "label": "Azure AI Search",
+      "sublabel": "foundry-voice-rag-index",
+      "tag": "Hybrid + Semantic",
+      "pos": [1010, 500],
+      "size": [220, 72]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "rg-aigw-dev-5odl65tt-foundryagents (eastus2 / westus)",
+      "wraps": ["aca", "acr", "foundry", "gpt5", "voicelive", "tools"]
+    },
+    {
+      "kind": "security-group",
+      "label": "rg-ais-quickstart-eus2-hfkmo (eastus)",
+      "wraps": ["search"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "client-to-aca",
+      "from": "browser",
+      "to": "aca",
+      "label": "HTTPS / WSS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "entra-to-aca",
+      "from": "entra",
+      "to": "aca",
+      "label": "Managed ID tokens",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 80
+    },
+    {
+      "id": "aca-to-foundry",
+      "from": "aca",
+      "to": "foundry",
+      "label": "Bearer auth",
+      "variant": "emphasis"
+    },
+    {
+      "id": "foundry-to-gpt5",
+      "from": "foundry",
+      "to": "gpt5",
+      "label": "REST chat & embed",
+      "fromSide": "top",
+      "toSide": "left"
+    },
+    {
+      "id": "foundry-to-voicelive",
+      "from": "foundry",
+      "to": "voicelive",
+      "label": "WSS audio + VAD",
+      "variant": "emphasis"
+    },
+    {
+      "id": "aca-to-tools",
+      "from": "aca",
+      "to": "tools",
+      "label": "Tool dispatch",
+      "variant": "dashed"
+    },
+    {
+      "id": "tools-to-search",
+      "from": "tools",
+      "to": "search",
+      "label": "Vector + semantic"
+    },
+    {
+      "id": "aca-to-acr",
+      "from": "aca",
+      "to": "acr",
+      "label": "AcrPull",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 72
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Voice & Text Client",
+      "items": [
+        "Single React SPA handles both GPT-5 text chat and 24 kHz PCM16 live voice",
+        "Browser connects only to Container App HTTPS/WSS with zero exposed keys"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Foundry RAG & Tools",
+      "items": [
+        "Voice Live runs gpt-realtime-2.1-datazone with Azure HD Neural Voice & barge-in",
+        "Shared tool engine executes Azure AI Search hybrid RAG, tickets, and cost sizing"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Keyless Azure Wiring",
+      "items": [
+        "Reuses ghcp-harness-poc (westus) and aisearchrgaisquickstarteus2hfkmo941e86 (eastus)",
+        "Entra ID Managed Identity holds Cognitive Services User, OpenAI User, Search Reader & AcrPull"
+      ]
+    }
+  ]
+}

@@ -2,9 +2,13 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   BookOpen,
   Cpu,
+  ExternalLink,
+  Maximize2,
+  MessageSquare,
   Mic,
   MicOff,
   Moon,
+  Network,
   Send,
   Square,
   Sun,
@@ -12,6 +16,7 @@ import {
   Trash2,
   Volume2,
   Wrench,
+  X,
 } from "lucide-react";
 import { VoiceLiveEngine } from "./audio/voiceEngine";
 import {
@@ -33,6 +38,8 @@ function nowLabel(): string {
 
 export function App() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [mainTab, setMainTab] = useState<"chat" | "architecture">("chat");
+  const [schematicExpanded, setSchematicExpanded] = useState<boolean>(false);
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [selectedVoice, setSelectedVoice] = useState<string>(
     "en-US-Ava:DragonHDLatestNeural"
@@ -61,6 +68,15 @@ export function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (!schematicExpanded) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSchematicExpanded(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [schematicExpanded]);
 
   const refreshTickets = async () => {
     try {
@@ -347,6 +363,25 @@ export function App() {
         </div>
 
         <div className="mast-controls">
+          <div className="nav-tabs" role="tablist" aria-label="Workspace view">
+            <button
+              role="tab"
+              aria-selected={mainTab === "chat"}
+              className={`nav-tab ${mainTab === "chat" ? "active" : ""}`}
+              onClick={() => setMainTab("chat")}
+            >
+              <MessageSquare size={14} /> Live Assistant
+            </button>
+            <button
+              role="tab"
+              aria-selected={mainTab === "architecture"}
+              className={`nav-tab ${mainTab === "architecture" ? "active" : ""}`}
+              onClick={() => setMainTab("architecture")}
+            >
+              <Network size={14} /> Architecture Schematic
+            </button>
+          </div>
+
           <select
             aria-label="Select Voice Live neural voice"
             className="control-select"
@@ -375,6 +410,43 @@ export function App() {
         </div>
       </header>
 
+      {mainTab === "architecture" ? (
+        <main className="schematic-workspace" aria-label="Architecture schematic">
+          <div className="schematic-toolbar">
+            <div className="schematic-meta">
+              <span className="ev-title">Interactive Solution Schematic (Archify)</span>
+              <span className="ev-sub">
+                Use Guided Views (01–04), Play Story, Live Trace, or Enlarge Full Screen to walk through how Browser AudioWorklets, Container Apps, Foundry Voice Live, GPT-5, and Azure AI Search connect.
+              </span>
+            </div>
+            <div className="schematic-actions">
+              <button
+                className="btn-voice"
+                onClick={() => setSchematicExpanded(true)}
+              >
+                <Maximize2 size={14} /> Enlarge Full Screen
+              </button>
+              <a
+                className="btn-ghost"
+                href="/architecture-schematic.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ textDecoration: "none" }}
+              >
+                <ExternalLink size={14} /> Open Standalone
+              </a>
+            </div>
+          </div>
+
+          <div className="schematic-frame-wrap">
+            <iframe
+              className="schematic-frame"
+              src="/architecture-schematic.html"
+              title="Microsoft Foundry Voice and RAG Architecture Schematic"
+            />
+          </div>
+        </main>
+      ) : (
       <main className="workspace">
         {/* Left: Unified Text + Voice Chat Stage */}
         <section className="stage" aria-label="Conversation">
@@ -755,6 +827,51 @@ export function App() {
           </div>
         </aside>
       </main>
+      )}
+
+      {schematicExpanded && (
+        <div
+          className="lightbox-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Enlarged Architecture Schematic"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSchematicExpanded(false);
+          }}
+        >
+          <div className="lightbox-panel">
+            <div className="lightbox-bar">
+              <div className="lightbox-title">
+                <Network size={15} />
+                <span>Microsoft Foundry Voice &amp; RAG Architecture — Presentation View</span>
+                <span className="ev-sub">(Press Esc to close · Use zoom/pan &amp; Guided Views inside)</span>
+              </div>
+              <div className="schematic-actions">
+                <a
+                  className="btn-ghost"
+                  href="/architecture-schematic.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ textDecoration: "none" }}
+                >
+                  <ExternalLink size={14} /> New Tab
+                </a>
+                <button
+                  className="btn-voice active"
+                  onClick={() => setSchematicExpanded(false)}
+                >
+                  <X size={14} /> Close Full Screen
+                </button>
+              </div>
+            </div>
+            <iframe
+              className="lightbox-frame"
+              src="/architecture-schematic.html"
+              title="Enlarged Microsoft Foundry Voice and RAG Architecture Schematic"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
