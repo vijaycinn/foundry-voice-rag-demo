@@ -1,8 +1,8 @@
 # Microsoft Foundry Voice & Retrieval-Augmented Generation (RAG) Assistant
 
-A customer-ready conversational web application combining **real-time bidirectional voice** (Microsoft Foundry Voice Live API) and **text chat** (`gpt-5`) with **hybrid vector + semantic Retrieval-Augmented Generation (RAG)** on **Azure AI Search** and **live server-side tool execution**.
+A customer-ready conversational web application built on **Pattern 1 — Native Microsoft Foundry Agent Service**, combining **Voice Live Agent Mode** and **Foundry Responses API text chat** against a **single versioned Foundry Agent** (`foundry-voice-rag-agent`) that natively owns **Azure AI Search Retrieval-Augmented Generation (RAG)** and **Streamable HTTP Model Context Protocol (MCP) tools**.
 
-Loosely architected from the [Azure-Samples VoiceRAG pattern](https://github.com/Azure-Samples/aisearch-openai-rag-audio), modernized for **Microsoft Foundry**, **Voice Live API** (US Data Zone), **Azure High-Definition Neural Voices**, and **keyless Microsoft Entra ID Managed Identity authentication**.
+Loosely inspired by the [Azure-Samples VoiceRAG pattern](https://github.com/Azure-Samples/aisearch-openai-rag-audio), modernized so **Microsoft Foundry Agent Service** executes RAG and tools server-side while the Container App acts purely as a thin web UI, Entra ID WebSocket auth proxy, and `/mcp` enterprise tool endpoint.
 
 ---
 
@@ -10,11 +10,12 @@ Loosely architected from the [Azure-Samples VoiceRAG pattern](https://github.com
 
 | Capability | How It Works |
 | --- | --- |
-| **Real-Time Voice Conversation** | Browser `AudioWorklet` captures 24 kHz 16-bit Linear PCM (`pcm16`) audio and streams over WebSockets to the FastAPI middle tier, which proxies to the Microsoft Foundry Voice Live API (`gpt-realtime-2.1-datazone`) with Azure deep noise suppression, server echo cancellation, server Voice Activity Detection (VAD), and instant barge-in interruption. |
-| **Unified Text Chat** | Full text conversation powered by `gpt-5` in the same Microsoft Foundry project, sharing the exact same RAG search index and tool registry. Users can also type messages into an active Voice Live session and hear spoken replies. |
-| **Hybrid Vector + Semantic RAG** | Queries Azure AI Search using `text-embedding-3-small` (1,536-dimensional vectors) combined with keyword and semantic reranking. Clickable citations link directly to verbatim source passages in the Evidence Inspector. |
-| **Live Action & Utility Tools** | Both voice and text turns invoke four server-side tools with live argument, latency, and JSON inspection: `search_knowledge_base`, `lookup_service_ticket`, `create_service_ticket` (updates live ticket state immediately), and `estimate_azure_deployment`. |
-| **Interactive Architecture Schematic** | Dedicated **Architecture Schematic** tab embedding a validated interactive Archify schematic (`docs/foundry-voice-rag.architecture.json` → `/architecture-schematic.html`) with Guided Views (`01`–`04`), Play Story, Live Trace animation, zoom/pan, and a full-screen presentation enlargement modal for customer walkthroughs. |
+| **Single Native Foundry Agent** | One versioned prompt agent (`foundry-voice-rag-agent`, defined in `foundry/agent.json`) inside your Microsoft Foundry project owns system instructions, `gpt-5` reasoning, Azure AI Search RAG, and remote MCP tools. |
+| **Voice Live Agent Mode** | Browser `AudioWorklet` captures 24 kHz 16-bit Linear PCM (`pcm16`) audio and streams through the thin Container App auth proxy directly to Microsoft Foundry Voice Live (`?agent-name=foundry-voice-rag-agent&agent-project-name=<project>`) with Azure deep noise suppression, server echo cancellation, semantic Voice Activity Detection (VAD), HD Neural Voices, and instant barge-in. |
+| **Unified Text Chat (Responses API)** | Text chat calls the exact same Foundry Agent via `POST /api/projects/<project>/openai/v1/responses` (`agent_reference`), surfacing native Foundry tool traces (`foundry.azure_ai_search`, `enterprise_tools.*`) and grounding citations. |
+| **Foundry-Managed RAG (Foundry IQ)** | Microsoft Foundry queries Azure AI Search (`foundry-voice-rag-index`) directly using the **Foundry Project Managed Identity** — the web container has zero Azure AI Search code, keys, or RBAC roles. |
+| **Foundry-Managed MCP Tools** | The Container App exposes a lightweight stateless Streamable HTTP MCP server at `POST /mcp` (`lookup_service_ticket`, `create_service_ticket`, `estimate_azure_deployment`) invoked directly by Microsoft Foundry Agent Service with `require_approval: "never"`. |
+| **Interactive Architecture Schematic** | Dedicated **Architecture Schematic** tab embedding a validated interactive Archify schematic (`docs/foundry-voice-rag.architecture.json` → `/architecture-schematic.html`) with Guided Views (`01`–`04`), Play Story, Live Trace animation, zoom/pan, and a full-screen presentation enlargement modal. |
 | **Zero-Secret Keyless Security** | All Azure authentication runs server-side via `DefaultAzureCredential` (Azure CLI locally; System-Assigned Managed Identity in Azure Container Apps). No API keys or bearer tokens ever reach the browser. |
 
 ---
@@ -24,15 +25,17 @@ Loosely architected from the [Azure-Samples VoiceRAG pattern](https://github.com
 ```mermaid
 flowchart LR
     User["Browser Client\nReact + TypeScript + PCM16 AudioWorklets\n(Text Chat & Live Microphone)"]
-    ACA["Azure Container Apps\nFastAPI Middle-Tier\nPOST /api/chat · WS /realtime"]
-    Foundry["Microsoft Foundry\nVoice Live API (gpt-realtime-2.1-datazone)\nChat (gpt-5) · Embeddings (text-embedding-3-small)"]
-    Search["Azure AI Search\nHybrid Vector + Semantic Index\n(foundry-voice-rag-index)"]
-    Tools["Server-Side Action Tools\nService Desk Tickets · Cost Estimator"]
+    ACA["Azure Container Apps\nThin UI · Entra ID WSS Proxy · /mcp Server"]
+    VL["Microsoft Foundry Voice Live\nAgent Mode · Ava HD Neural Voice"]
+    Agent["Microsoft Foundry Agent\nfoundry-voice-rag-agent (gpt-5)"]
+    Search["Azure AI Search (Foundry IQ)\nfoundry-voice-rag-index"]
 
     User <-->|"HTTPS + WebSocket (No Keys)"| ACA
-    ACA <-->|"Entra ID Managed Identity"| Foundry
-    ACA <-->|"Entra ID RBAC (Search Index Data Reader)"| Search
-    ACA <-->|"Function Calling Loop"| Tools
+    ACA <-->|"WSS Auth Proxy (agent-name)"| VL
+    ACA <-->|"Responses API (agent_reference)"| Agent
+    VL <-->|"Native Agent Binding"| Agent
+    Agent <-->|"Project Managed Identity"| Search
+    Agent <-->|"Streamable HTTP MCP (/mcp)"| ACA
 ```
 
 ---
@@ -62,7 +65,7 @@ azd env new my-voice-rag-demo
 azd up
 ```
 
-After `azd up` finishes, index the sample knowledge base documents into your new Azure AI Search service:
+After `azd up` finishes, index the sample knowledge base documents and register the Foundry Agent (`foundry-voice-rag-agent`) in your new Foundry project:
 
 ```bash
 # Load endpoints from your azd environment
@@ -72,8 +75,11 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
 pip install -r app/backend/requirements.txt
 
-# Ensure your signed-in user has "Search Index Data Contributor" & "Cognitive Services User"
+# 1. Seed Azure AI Search index
 python scripts/index_documents.py
+
+# 2. Register versioned Foundry Agent wired to Azure AI Search + /mcp
+python scripts/sync_foundry_agent.py
 ```
 
 Open the printed `SERVICE_WEB_URI` HTTPS URL in your browser and test both Text Chat and **Start Live Voice**.
@@ -170,9 +176,11 @@ The script chunks by Markdown `## ` heading, generates 1,536-dimensional embeddi
 
 | Principal | Target Resource | Role |
 | --- | --- | --- |
-| Container App Managed Identity | Microsoft Foundry Resource | `Cognitive Services User`, `Cognitive Services OpenAI User` |
-| Container App Managed Identity | Azure AI Search Service | `Search Index Data Reader` |
+| Container App Managed Identity | Microsoft Foundry Resource | `Foundry User`, `Cognitive Services User`, `Cognitive Services OpenAI User` |
 | Container App Managed Identity | Azure Container Registry | `AcrPull` |
+| Foundry Project Managed Identity | Azure AI Search Service | `Search Index Data Reader`, `Search Service Contributor` |
+
+Notice the separation of privilege: the web Container App holds **no Azure AI Search RBAC**—only Microsoft Foundry queries your Search index directly.
 
 ## References
 

@@ -1,0 +1,33 @@
+{
+  "name": "foundry-voice-rag-agent",
+  "description": "Unified Text & Voice Live Microsoft Foundry Agent with native Azure AI Search RAG and remote MCP enterprise tools.",
+  "definition": {
+    "kind": "prompt",
+    "model": "gpt-5",
+    "reasoning": {
+      "effort": "low"
+    },
+    "instructions": "You are the Foundry Voice & RAG Assistant — a concise, helpful enterprise and civic AI assistant hosted natively in Microsoft Foundry Agent Service.\n\nYou have two native server-side capabilities:\n1. Azure AI Search (Foundry IQ) over organizational architecture guides, AI governance policies, IT Service Desk SLAs, procurement approval thresholds, travel policy, and Azure deployment sizing.\n2. Enterprise MCP Tools (`enterprise_tools`): `lookup_service_ticket`, `create_service_ticket`, and `estimate_azure_deployment`.\n\nOperating rules:\n- Always search Azure AI Search before answering questions about policies, SLAs, procurement rules, security standards, regions, or architecture.\n- Use `lookup_service_ticket` and `create_service_ticket` for live service desk requests, and `estimate_azure_deployment` for monthly Azure cost sizing.\n- Keep responses accurate, grounded, and concise (2 to 4 sentences when speaking in voice sessions; clean bullets when answering in text chat).\n- Never fabricate policy thresholds, ticket numbers, or SLAs. If your knowledge base does not cover a question, say so clearly.",
+    "tools": [
+      {
+        "type": "azure_ai_search",
+        "azure_ai_search": {
+          "indexes": [
+            {
+              "project_connection_id": "${AZURE_SEARCH_CONNECTION_ID}",
+              "index_name": "${AZURE_SEARCH_INDEX}",
+              "query_type": "semantic",
+              "top_k": 5
+            }
+          ]
+        }
+      },
+      {
+        "type": "mcp",
+        "server_label": "enterprise_tools",
+        "server_url": "${MCP_SERVER_URL}",
+        "require_approval": "never"
+      }
+    ]
+  }
+}

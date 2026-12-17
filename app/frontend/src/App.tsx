@@ -148,10 +148,28 @@ export function App() {
             role: "assistant",
             content: fullText,
             mode: "voice",
-            model: config?.voice_live_model || "gpt-realtime-2.1-datazone",
+            model: config?.voice_live_model || "foundry-voice-rag-agent",
             timestamp: nowLabel(),
           },
         ]);
+        refreshTickets();
+        fetch("/api/mcp-calls")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (!data?.calls?.length) return;
+            setToolTraces((prev) => {
+              const existing = new Set(prev.map((p) => p.id));
+              const incoming: ToolTrace[] = data.calls
+                .filter((c: { id: string }) => !existing.has(c.id))
+                .map((c: Omit<ToolTrace, "source">) => ({
+                  ...c,
+                  tool: `foundry->mcp.${c.tool}`,
+                  source: "voice" as const,
+                }));
+              return incoming.length ? [...incoming, ...prev] : prev;
+            });
+          })
+          .catch(() => {});
       },
       onToolStarted: ({ call_id, tool, arguments: args }) => {
         setActiveTab("tools");

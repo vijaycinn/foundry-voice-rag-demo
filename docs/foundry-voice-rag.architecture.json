@@ -2,34 +2,34 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Microsoft Foundry Voice & RAG Architecture",
+    "title": "Microsoft Foundry Agent Voice & RAG Architecture",
     "output": "architecture-schematic.html",
     "quality_profile": "showcase",
     "animation": "trace",
     "views": [
       {
-        "id": "voice-path",
-        "label": "Real-Time Voice Live",
-        "focus": ["browser", "aca", "foundry", "voicelive"],
-        "note": "24 kHz PCM16 audio streams over WebSockets with server VAD, HD Neural Voice, and instant barge-in."
+        "id": "voice-agent",
+        "label": "Voice Live Agent Mode",
+        "focus": ["browser", "aca", "voicelive", "agent"],
+        "note": "Browser PCM16 audio proxies through Container App auth bridge into Voice Live Agent Mode bound directly to foundry-voice-rag-agent."
       },
       {
-        "id": "text-rag",
-        "label": "Text Chat & Hybrid RAG",
-        "focus": ["browser", "aca", "foundry", "gpt5", "search"],
-        "note": "GPT-5 text chat and 1,536-dim embeddings query Azure AI Search for verifiable verbatim citations."
+        "id": "foundry-rag",
+        "label": "Foundry Native RAG",
+        "focus": ["agent", "gpt5", "search"],
+        "note": "Foundry Agent directly queries Azure AI Search via Project Managed Identity with zero Search code or RBAC in the web app."
       },
       {
-        "id": "tool-loop",
-        "label": "Live Tool Execution",
-        "focus": ["aca", "tools", "search", "voicelive", "gpt5"],
-        "note": "Both voice and text turns execute server-side RAG search, ticket CRUD, and Azure cost sizing."
+        "id": "foundry-mcp",
+        "label": "Foundry to MCP Tools",
+        "focus": ["agent", "mcp", "aca"],
+        "note": "Foundry Agent invokes enterprise ticket and cost sizing tools directly over Streamable HTTP MCP (/mcp) with full tracing."
       },
       {
         "id": "zero-trust",
         "label": "Keyless Entra ID RBAC",
-        "focus": ["entra", "aca", "foundry", "search", "acr"],
-        "note": "Zero secrets in the browser; Managed Identity authenticates to Foundry, AI Search, and ACR."
+        "focus": ["entra", "aca", "agent", "search", "acr"],
+        "note": "Least-privilege Managed Identities: Container App holds Foundry User + AcrPull; Foundry Project holds Search Index Data Reader."
       }
     ]
   },
@@ -48,19 +48,20 @@
       "id": "entra",
       "type": "security",
       "label": "Microsoft Entra ID",
-      "sublabel": "System Managed Identity",
+      "sublabel": "App & Project Managed IDs",
       "tag": "Keyless RBAC",
       "pos": [350, 70],
-      "size": [200, 72]
+      "size": [210, 72]
     },
     {
       "id": "aca",
       "type": "backend",
       "brand": "fastapi",
-      "label": "Container App",
+      "label": "Container App Proxy",
       "sublabel": "ca-foundry-voice-demo :8000",
+      "tag": "Thin UI + Auth",
       "pos": [350, 290],
-      "size": [200, 72]
+      "size": [210, 72]
     },
     {
       "id": "acr",
@@ -68,56 +69,56 @@
       "label": "Container Registry",
       "sublabel": "acr5odl65tt · eastus2",
       "pos": [350, 500],
-      "size": [200, 68]
-    },
-    {
-      "id": "foundry",
-      "type": "cloud",
-      "label": "Microsoft Foundry",
-      "sublabel": "ghcp-harness-poc · westus",
-      "tag": "US Data Zone",
-      "pos": [680, 290],
-      "size": [210, 72]
-    },
-    {
-      "id": "gpt5",
-      "type": "backend",
-      "label": "GPT-5 & Embeddings",
-      "sublabel": "gpt-5 · text-embedding-3-small",
-      "pos": [1010, 140],
-      "size": [220, 72]
+      "size": [210, 68]
     },
     {
       "id": "voicelive",
       "type": "messagebus",
       "label": "Voice Live API",
-      "sublabel": "gpt-realtime-2.1 · Ava HD",
-      "pos": [1010, 290],
-      "size": [220, 72]
+      "sublabel": "Agent Mode · Ava HD Voice",
+      "pos": [680, 140],
+      "size": [215, 72]
     },
     {
-      "id": "tools",
+      "id": "agent",
+      "type": "cloud",
+      "label": "Foundry Agent",
+      "sublabel": "foundry-voice-rag-agent",
+      "tag": "ghcp-harness-poc",
+      "pos": [680, 290],
+      "size": [215, 72]
+    },
+    {
+      "id": "mcp",
       "type": "backend",
-      "label": "Server Action Tools",
-      "sublabel": "Tickets · Cost Sizing",
+      "label": "Enterprise MCP Server",
+      "sublabel": "/mcp · Tickets & Cost Sizing",
       "pos": [680, 500],
-      "size": [210, 68]
+      "size": [215, 68]
+    },
+    {
+      "id": "gpt5",
+      "type": "backend",
+      "label": "GPT-5 Deployment",
+      "sublabel": "gpt-5 · reasoning: low",
+      "pos": [1015, 190],
+      "size": [215, 70]
     },
     {
       "id": "search",
       "type": "database",
       "label": "Azure AI Search",
       "sublabel": "foundry-voice-rag-index",
-      "tag": "Hybrid + Semantic",
-      "pos": [1010, 500],
-      "size": [220, 72]
+      "tag": "Project MI RAG",
+      "pos": [1015, 460],
+      "size": [215, 72]
     }
   ],
   "boundaries": [
     {
       "kind": "region",
       "label": "rg-aigw-dev-5odl65tt-foundryagents (eastus2 / westus)",
-      "wraps": ["aca", "acr", "foundry", "gpt5", "voicelive", "tools"]
+      "wraps": ["aca", "acr", "voicelive", "agent", "mcp", "gpt5"]
     },
     {
       "kind": "security-group",
@@ -137,46 +138,60 @@
       "id": "entra-to-aca",
       "from": "entra",
       "to": "aca",
-      "label": "Managed ID tokens",
+      "label": "Foundry User token",
       "variant": "security",
       "fromSide": "bottom",
       "toSide": "top",
       "labelDy": 80
     },
     {
-      "id": "aca-to-foundry",
+      "id": "aca-to-voicelive",
       "from": "aca",
-      "to": "foundry",
-      "label": "Bearer auth",
-      "variant": "emphasis"
-    },
-    {
-      "id": "foundry-to-gpt5",
-      "from": "foundry",
-      "to": "gpt5",
-      "label": "REST chat & embed",
+      "to": "voicelive",
+      "label": "WSS audio proxy",
+      "variant": "emphasis",
       "fromSide": "top",
       "toSide": "left"
     },
     {
-      "id": "foundry-to-voicelive",
-      "from": "foundry",
-      "to": "voicelive",
-      "label": "WSS audio + VAD",
+      "id": "aca-to-agent",
+      "from": "aca",
+      "to": "agent",
+      "label": "Responses API",
       "variant": "emphasis"
     },
     {
-      "id": "aca-to-tools",
-      "from": "aca",
-      "to": "tools",
-      "label": "Tool dispatch",
-      "variant": "dashed"
+      "id": "voicelive-to-agent",
+      "from": "voicelive",
+      "to": "agent",
+      "label": "agent-name binding",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 42
     },
     {
-      "id": "tools-to-search",
-      "from": "tools",
+      "id": "agent-to-gpt5",
+      "from": "agent",
+      "to": "gpt5",
+      "label": "Model inference"
+    },
+    {
+      "id": "agent-to-search",
+      "from": "agent",
       "to": "search",
-      "label": "Vector + semantic"
+      "label": "Foundry IQ RAG",
+      "variant": "emphasis",
+      "labelDy": -24
+    },
+    {
+      "id": "agent-to-mcp",
+      "from": "agent",
+      "to": "mcp",
+      "label": "MCP JSON-RPC",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelDy": 72
     },
     {
       "id": "aca-to-acr",
@@ -192,26 +207,26 @@
   "cards": [
     {
       "dot": "cyan",
-      "title": "Voice & Text Client",
+      "title": "Thin Web & Auth Proxy",
       "items": [
-        "Single React SPA handles both GPT-5 text chat and 24 kHz PCM16 live voice",
-        "Browser connects only to Container App HTTPS/WSS with zero exposed keys"
+        "Browser sends PCM16 voice and text to Container App with zero exposed credentials",
+        "Container App holds only Foundry User + AcrPull — zero AI Search code or RBAC"
       ]
     },
     {
       "dot": "emerald",
-      "title": "Foundry RAG & Tools",
+      "title": "Native Foundry Agent (Pattern 1)",
       "items": [
-        "Voice Live runs gpt-realtime-2.1-datazone with Azure HD Neural Voice & barge-in",
-        "Shared tool engine executes Azure AI Search hybrid RAG, tickets, and cost sizing"
+        "foundry-voice-rag-agent in ghcp-harness-poc owns instructions, GPT-5, RAG, and tools",
+        "Voice Live Agent Mode and Responses API both invoke the exact same saved agent"
       ]
     },
     {
       "dot": "rose",
-      "title": "Keyless Azure Wiring",
+      "title": "Server-Side RAG & MCP",
       "items": [
-        "Reuses ghcp-harness-poc (westus) and aisearchrgaisquickstarteus2hfkmo941e86 (eastus)",
-        "Entra ID Managed Identity holds Cognitive Services User, OpenAI User, Search Reader & AcrPull"
+        "Foundry queries Azure AI Search directly via Project Managed Identity (aisearchrgaisquickstag6v944)",
+        "Foundry invokes live ticket and cost sizing tools over Streamable HTTP MCP (/mcp)"
       ]
     }
   ]

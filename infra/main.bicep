@@ -40,7 +40,9 @@ var projectName = '${prefix}-project'
 // Built-in Azure RBAC role definition IDs
 var roleCognitiveServicesUser = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'a97b65f3-24c7-4388-baec-2e87135dc908')
 var roleCognitiveServicesOpenAIUser = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '5e0bd9bd-7b93-4f28-af87-19fc36ad61bd')
+var roleFoundryUser = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '53ca6127-db72-4b80-b1b0-d745d6d5456d')
 var roleSearchIndexDataReader = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '1407120a-92aa-4202-b7e9-c0e197c71c8f')
+var roleSearchServiceContributor = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7ca78c08-252a-4471-8644-bb5ff32d4ba0')
 var roleAcrPull = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '7f951dda-4ed3-4680-a7ca-43fe172d538d')
 
 resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
@@ -179,15 +181,11 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = {
           }
           env: [
             { name: 'AZURE_FOUNDRY_ENDPOINT', value: 'https://${foundryName}.services.ai.azure.com' }
-            { name: 'AZURE_OPENAI_ENDPOINT', value: 'https://${foundryName}.openai.azure.com' }
             { name: 'AZURE_FOUNDRY_PROJECT_NAME', value: projectName }
+            { name: 'AZURE_FOUNDRY_AGENT_NAME', value: 'foundry-voice-rag-agent' }
             { name: 'AZURE_FOUNDRY_REGION', value: foundryLocation }
-            { name: 'AZURE_CHAT_DEPLOYMENT', value: chatModelName }
-            { name: 'AZURE_EMBEDDING_DEPLOYMENT', value: embeddingModelName }
-            { name: 'AZURE_VOICE_LIVE_MODEL', value: voiceLiveModel }
+            { name: 'AZURE_VOICE_LIVE_API_VERSION', value: '2026-01-01-preview' }
             { name: 'AZURE_VOICE_NAME', value: defaultVoiceName }
-            { name: 'AZURE_SEARCH_ENDPOINT', value: 'https://${searchName}.search.windows.net' }
-            { name: 'AZURE_SEARCH_INDEX', value: 'foundry-voice-rag-index' }
           ]
         }
       ]
@@ -196,6 +194,17 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = {
         maxReplicas: 3
       }
     }
+  }
+}
+
+resource searchConnection 'Microsoft.CognitiveServices/accounts/projects/connections@2025-04-01-preview' = {
+  parent: foundryProject
+  name: '${searchName}-conn'
+  properties: {
+    category: 'CognitiveSearch'
+    target: 'https://${searchName}.search.windows.net/'
+    authType: 'ProjectManagedIdentity'
+    isSharedToAll: true
   }
 }
 
@@ -209,6 +218,16 @@ resource rbacCogUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   }
 }
 
+resource rbacFoundryUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(foundry.id, containerApp.id, roleFoundryUser)
+  scope: foundry
+  properties: {
+    principalId: containerApp.identity.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: roleFoundryUser
+  }
+}
+
 resource rbacOpenAIUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(foundry.id, containerApp.id, roleCognitiveServicesOpenAIUser)
   scope: foundry
@@ -219,13 +238,24 @@ resource rbacOpenAIUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   }
 }
 
-resource rbacSearchReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  name: guid(search.id, containerApp.id, roleSearchIndexDataReader)
+// Foundry Project MI (not Container App) queries Azure AI Search directly
+resource rbacProjectSearchReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(search.id, foundryProject.id, roleSearchIndexDataReader)
   scope: search
   properties: {
-    principalId: containerApp.identity.principalId
+    principalId: foundryProject.identity.principalId
     principalType: 'ServicePrincipal'
     roleDefinitionId: roleSearchIndexDataReader
+  }
+}
+
+resource rbacProjectSearchContributor 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(search.id, foundryProject.id, roleSearchServiceContributor)
+  scope: search
+  properties: {
+    principalId: foundryProject.identity.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: roleSearchServiceContributor
   }
 }
 
@@ -244,4 +274,6 @@ output AZURE_FOUNDRY_ENDPOINT string = 'https://${foundryName}.services.ai.azure
 output AZURE_OPENAI_ENDPOINT string = 'https://${foundryName}.openai.azure.com'
 output AZURE_FOUNDRY_PROJECT_NAME string = projectName
 output AZURE_SEARCH_ENDPOINT string = 'https://${searchName}.search.windows.net'
+output AZURE_SEARCH_CONNECTION_ID string = searchConnection.id
+output MCP_SERVER_URL string = 'https://${containerApp.properties.configuration.ingress.fqdn}/mcp'
 output SERVICE_WEB_URI string = 'https://${containerApp.properties.configuration.ingress.fqdn}'

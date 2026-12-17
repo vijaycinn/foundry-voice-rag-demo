@@ -10,9 +10,9 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from chat_service import ChatService
 from config import TokenProvider, load_settings
-from tools import SERVICE_TICKETS, TOOL_DEFINITIONS, ToolExecutor
+from foundry_agent_client import FoundryAgentClient
+from mcp_server import MCP_TOOLS, RECENT_MCP_CALLS, SERVICE_TICKETS, mcp_router
 from voice_bridge import VoiceLiveBridge
 
 logging.basicConfig(
@@ -23,17 +23,17 @@ logger = logging.getLogger("foundry_voice_rag")
 
 settings = load_settings()
 token_provider = TokenProvider()
-tool_executor = ToolExecutor(settings, token_provider)
-chat_service = ChatService(settings, token_provider, tool_executor)
-voice_bridge = VoiceLiveBridge(settings, token_provider, tool_executor)
+agent_client = FoundryAgentClient(settings, token_provider)
+voice_bridge = VoiceLiveBridge(settings, token_provider)
 
-app = FastAPI(title=settings.demo_title, version="1.0.0")
+app = FastAPI(title=settings.demo_title, version="2.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(mcp_router)
 
 
 class ChatMessage(BaseModel):
@@ -43,6 +43,7 @@ class ChatMessage(BaseModel):
 
 class ChatRequest(BaseModel):
     messages: list[ChatMessage] = Field(min_length=1)
+    conversation_id: str | None = None
 
 
 SAMPLE_PROMPTS = [
@@ -86,11 +87,10 @@ VOICE_OPTIONS = [
 async def health() -> dict[str, Any]:
     return {
         "status": "ok",
+        "architecture": "Pattern 1 — Native Microsoft Foundry Agent + Voice Live Agent Mode + MCP Server",
         "foundry_project": settings.foundry_project_name,
+        "foundry_agent": settings.agent_name,
         "foundry_endpoint": settings.foundry_endpoint,
-        "chat_model": settings.chat_deployment,
-        "voice_live_model": settings.voice_live_model,
-        "search_index": settings.search_index,
         "auth_mode": "Entra ID (Managed Identity / Azure CLI)",
     }
 
@@ -101,15 +101,15 @@ async def get_config() -> dict[str, Any]:
         "title": settings.demo_title,
         "foundry_project": settings.foundry_project_name,
         "foundry_region": settings.azure_region,
-        "chat_model": settings.chat_deployment,
-        "embedding_model": settings.embedding_deployment,
-        "voice_live_model": settings.voice_live_model,
-        "search_index": settings.search_index,
+        "chat_model": f"{settings.agent_name} (gpt-5)",
+        "embedding_model": "Foundry IQ (server-side)",
+        "voice_live_model": f"Voice Live → {settings.agent_name}",
+        "search_index": "foundry-voice-rag-index (Foundry-managed)",
         "default_voice": settings.default_voice,
         "voices": VOICE_OPTIONS,
         "tools": [
-            {"name": t["name"], "description": t["description"]}
-            for t in TOOL_DEFINITIONS
+            {"name": "foundry.azure_ai_search", "description": "Native Foundry Agent Azure AI Search tool"},
+            *[{"name": f"mcp.{t['name']}", "description": t["description"]} for t in MCP_TOOLS],
         ],
         "sample_prompts": SAMPLE_PROMPTS,
     }
@@ -120,12 +120,20 @@ async def list_tickets() -> dict[str, Any]:
     return {"tickets": list(SERVICE_TICKETS.values())}
 
 
+@app.get("/api/mcp-calls")
+async def list_mcp_calls() -> dict[str, Any]:
+    return {"calls": RECENT_MCP_CALLS}
+
+
 @app.post("/api/chat")
 async def chat_endpoint(body: ChatRequest) -> dict[str, Any]:
     try:
-        return await chat_service.chat([m.model_dump() for m in body.messages])
+        return await agent_client.respond(
+            [m.model_dump() for m in body.messages],
+            conversation_id=body.conversation_id,
+        )
     except Exception as exc:
-        logger.exception("Chat request failed")
+        logger.exception("Foundry Agent chat request failed")
         raise HTTPException(status_code=500, detail=str(exc))
 
 
