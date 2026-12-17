@@ -1,0 +1,11 @@
+.venv/
+app/backend/.venv/
+app/backend/static/
+app/frontend/node_modules/
+__pycache__/
+*.pyc
+.env
+app/backend/.env
+.azure/
+.pytest_cache/
+*.log

@@ -1,0 +1,14 @@
+name: foundry-voice-rag-demo
+metadata:
+  template: foundry-voice-rag-demo@1.0.0
+infra:
+  provider: bicep
+  path: infra
+services:
+  web:
+    project: ./app
+    language: python
+    host: containerapp
+    docker:
+      path: ./Dockerfile
+      context: .
