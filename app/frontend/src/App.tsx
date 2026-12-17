@@ -3,12 +3,14 @@ import {
   BookOpen,
   Cpu,
   ExternalLink,
+  HelpCircle,
   Maximize2,
   MessageSquare,
   Mic,
   MicOff,
   Moon,
   Network,
+  Search,
   Send,
   Square,
   Sun,
@@ -19,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { VoiceLiveEngine } from "./audio/voiceEngine";
+import { FAQ_ITEMS, FaqItem } from "./data/faqData";
 import {
   AppConfig,
   ChatTurn,
@@ -38,7 +41,9 @@ function nowLabel(): string {
 
 export function App() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
-  const [mainTab, setMainTab] = useState<"chat" | "architecture">("chat");
+  const [mainTab, setMainTab] = useState<"chat" | "architecture" | "faq">("chat");
+  const [faqCategory, setFaqCategory] = useState<"All" | FaqItem["category"]>("All");
+  const [faqQuery, setFaqQuery] = useState<string>("");
   const [schematicExpanded, setSchematicExpanded] = useState<boolean>(false);
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [selectedVoice, setSelectedVoice] = useState<string>(
@@ -398,6 +403,14 @@ export function App() {
             >
               <Network size={14} /> Architecture Schematic
             </button>
+            <button
+              role="tab"
+              aria-selected={mainTab === "faq"}
+              className={`nav-tab ${mainTab === "faq" ? "active" : ""}`}
+              onClick={() => setMainTab("faq")}
+            >
+              <HelpCircle size={14} /> FAQ
+            </button>
           </div>
 
           <select
@@ -462,6 +475,72 @@ export function App() {
               src="/architecture-schematic.html"
               title="Microsoft Foundry Voice and RAG Architecture Schematic"
             />
+          </div>
+        </main>
+      ) : mainTab === "faq" ? (
+        <main className="faq-workspace" aria-label="Architecture FAQ">
+          <div className="faq-toolbar">
+            <div className="faq-filters" role="group" aria-label="Filter FAQ by category">
+              {(["All", "Voice & Agents", "AI Search & RAG", "MCP & Tools", "Security & Cloud"] as const).map(
+                (cat) => (
+                  <button
+                    key={cat}
+                    className={`faq-filter-btn ${faqCategory === cat ? "active" : ""}`}
+                    onClick={() => setFaqCategory(cat)}
+                  >
+                    {cat}
+                  </button>
+                )
+              )}
+            </div>
+            <div className="faq-search-wrap">
+              <Search size={14} />
+              <input
+                type="search"
+                className="faq-search"
+                value={faqQuery}
+                onChange={(e) => setFaqQuery(e.target.value)}
+                placeholder="Search FAQ (e.g., Voice Mode, Foundry IQ, MCP, GCC)..."
+                aria-label="Search FAQ"
+              />
+            </div>
+          </div>
+
+          <div className="faq-grid">
+            {FAQ_ITEMS.filter((item) => {
+              const matchCat = faqCategory === "All" || item.category === faqCategory;
+              const q = faqQuery.trim().toLowerCase();
+              const matchText =
+                !q ||
+                item.question.toLowerCase().includes(q) ||
+                item.answer.toLowerCase().includes(q) ||
+                item.takeaway.toLowerCase().includes(q);
+              return matchCat && matchText;
+            }).map((item, idx) => (
+              <article key={item.id} className="faq-card">
+                <div className="faq-card-head">
+                  <span className="script-num">{String(idx + 1).padStart(2, "0")}</span>
+                  <span className="chip-tag">{item.category}</span>
+                </div>
+                <h2 className="faq-q">{item.question}</h2>
+                <p className="faq-a">{item.answer}</p>
+                <div className="faq-foot">
+                  <span className="faq-takeaway">
+                    <strong>Key point:</strong> {item.takeaway}
+                  </span>
+                  {item.docUrl && (
+                    <a
+                      className="faq-link"
+                      href={item.docUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {item.docLabel || "Microsoft Learn"} <ExternalLink size={12} />
+                    </a>
+                  )}
+                </div>
+              </article>
+            ))}
           </div>
         </main>
       ) : (

@@ -16,6 +16,7 @@ Loosely inspired by the [Azure-Samples VoiceRAG pattern](https://github.com/Azur
 | **Foundry-Managed RAG (Foundry IQ)** | Microsoft Foundry queries Azure AI Search (`foundry-voice-rag-index`) directly using the **Foundry Project Managed Identity** — the web container has zero Azure AI Search code, keys, or RBAC roles. |
 | **Foundry-Managed MCP Tools** | The Container App exposes a lightweight stateless Streamable HTTP MCP server at `POST /mcp` (`lookup_service_ticket`, `create_service_ticket`, `estimate_azure_deployment`) invoked directly by Microsoft Foundry Agent Service with `require_approval: "never"`. |
 | **Interactive Architecture Schematic** | Dedicated **Architecture Schematic** tab embedding a validated interactive Archify schematic (`docs/foundry-voice-rag.architecture.json` → `/architecture-schematic.html`) with Guided Views (`01`–`04`), Play Story, Live Trace animation, zoom/pan, and a full-screen presentation enlargement modal. |
+| **Built-In Architecture FAQ** | Dedicated **FAQ** tab in the UI (and [`FAQ.md`](./FAQ.md) in this repository) answering common customer questions on Voice Live vs. Foundry Voice Agents, Foundry IQ vs. direct Azure AI Search, MCP hosting, and Public Sector GCC guidance. |
 | **Zero-Secret Keyless Security** | All Azure authentication runs server-side via `DefaultAzureCredential` (Azure CLI locally; System-Assigned Managed Identity in Azure Container Apps). No API keys or bearer tokens ever reach the browser. |
 
 ---
